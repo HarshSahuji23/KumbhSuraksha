@@ -1,28 +1,32 @@
+# KumbhSuraksha - AI-Powered Crowd Management and Emergency Response System
 
-Kumbh Suraksha - Corrected Project Bundle
-----------------------------------------
-How to run (Windows PowerShell):
+KumbhSuraksha is an AI-powered crowd management and emergency response system designed to monitor crowd density and identify high-risk areas using computer vision.
 
-1. Open PowerShell and go to project folder:
-   cd "C:\Users\<you>\OneDrive\Desktop\Kumbh_Suraksha_Corrected_Project"
+## Features
 
-2. Create virtualenv (if not created):
-   python -m venv venv
-   venv\Scripts\activate
+- AI-based people detection
+- Real-time crowd monitoring
+- Crowd density analysis
+- Heatmap generation
+- Risk-level classification
+- Live video processing
+- Image-based testing
+- Streamlit dashboard
+- Flask backend API
+- React frontend
 
-3. Install dependencies:
-   pip install -r requirements.txt
+## Project Structure
 
-4. Start Mosquitto (if installed as service):
-   Start-Process powershell -Verb runAs -ArgumentList 'net start mosquitto'
-
-5. Run the one-click starter (or run backend and dashboard manually):
-   Right-click start_project.ps1 -> Run with PowerShell
-   or in PowerShell: powershell -ExecutionPolicy Bypass -File .\start_project.ps1
-
-Files included:
-- backend/: Flask server and modules
-- dashboard/: Streamlit app
-- frontend/: simple React app (optional)
-- start_project.ps1 : opens backend + dashboard windows
-- simulate_mqtt.ps1 : publishes MQTT sensor messages every 2s (update mosquitto path if needed)
+```text
+KumbhSuraksha/
+├── backend/
+│   ├── app.py
+│   ├── detector.py
+│   ├── heatmap_generator.py
+│   └── shared.py
+├── dashboard/
+│   └── streamlit_app.py
+├── frontend/
+│   └── src/
+├── requirements.txt
+└── start_project.ps1
