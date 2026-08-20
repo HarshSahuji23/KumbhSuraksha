@@ -101,6 +101,7 @@ def detect_image():
             }), 400
         
         # Process image
+        heatmap_gen.reset()
         img_det = get_image_detector()
         detections = img_det.process_image(img)
         
@@ -128,6 +129,7 @@ def detect_image_batch():
             }), 400
         
         files = request.files.getlist('images')
+        heatmap_gen.reset()
         img_det = get_image_detector()
         
         total_detections = 0
@@ -171,7 +173,9 @@ def get_status():
             'timestamp': latest.get('timestamp'),
             'num_detections': len(latest.get('detections', [])),
             'frame_shape': latest.get('frame_shape'),
-            'detections': latest.get('detections', [])
+            'detections': latest.get('detections', []),
+            'last_minute_count': latest.get('last_minute_count', 0),
+            'current_minute_count': latest.get('current_minute_count', 0)
         }), 200
     except Exception as e:
         return jsonify({'running': False, 'error': str(e)}), 200
@@ -224,6 +228,10 @@ def reset_heatmap():
     try:
         heatmap_gen.heat.fill(0)
         heatmap_gen._render_png()
+        
+        if detector is not None:
+            detector.reset()
+            
         return jsonify({
             'status': 'success',
             'message': 'Heatmap reset successfully'

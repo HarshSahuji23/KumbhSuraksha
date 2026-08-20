@@ -5,6 +5,9 @@ export default function App() {
   const [imgUrl, setImgUrl] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
   const [detectionCount, setDetectionCount] = useState(0);
+  const [lastMinuteCount, setLastMinuteCount] = useState(0);
+  const [currentMinuteCount, setCurrentMinuteCount] = useState(0);
+  const [imageCount, setImageCount] = useState(0);
   const [uploadedImage, setUploadedImage] = useState(null);
   const [mode, setMode] = useState('video');
   const [uploading, setUploading] = useState(false);
@@ -33,7 +36,11 @@ export default function App() {
       const res = await fetch(API + '/api/status');
       const data = await res.json();
       setIsRunning(data.running);
-      setDetectionCount(data.num_detections || 0);
+      if (mode === 'video') {
+        setDetectionCount(data.num_detections || 0);
+        setLastMinuteCount(data.last_minute_count || 0);
+        setCurrentMinuteCount(data.current_minute_count || 0);
+      }
     } catch (e) {
       console.log('Error fetching status:', e);
     }
@@ -60,9 +67,25 @@ export default function App() {
   async function resetHeatmap() {
     try {
       await fetch(API + '/api/heatmap/reset', { method: 'POST' });
+      setDetectionCount(0);
       await fetchHeatmap();
     } catch (e) {
       console.log('Error resetting heatmap:', e);
+    }
+  }
+
+  async function handleRefresh() {
+    try {
+      setImgUrl(null);
+      setUploadedImage(null);
+      setDetectionCount(0);
+      setLastMinuteCount(0);
+      setCurrentMinuteCount(0);
+      setImageCount(0);
+      await fetchHeatmap();
+      await fetchStatus();
+    } catch (e) {
+      console.log('Error refreshing:', e);
     }
   }
 
@@ -100,8 +123,9 @@ export default function App() {
       
       const data = await res.json();
       if (data.status === 'success') {
+        setImageCount(1);
         setDetectionCount(data.detections.length);
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 3000));
         await fetchHeatmap();
       } else {
         console.log('Detection failed:', data.message);
@@ -132,8 +156,9 @@ export default function App() {
       
       const data = await res.json();
       if (data.status === 'success') {
+        setImageCount(data.results ? data.results.length : 0);
         setDetectionCount(data.total_detections);
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 3000));
         await fetchHeatmap();
       } else {
         console.log('Batch detection failed:', data.message);
@@ -319,7 +344,14 @@ export default function App() {
             </div>
             <div style={styles.buttonGroup}>
               <button
-                onClick={() => setMode('video')}
+                onClick={() => {
+                  setMode('video');
+                  setDetectionCount(0);
+                  setLastMinuteCount(0);
+                  setCurrentMinuteCount(0);
+                  setImageCount(0);
+                  setUploadedImage(null);
+                }}
                 style={{
                   ...styles.button,
                   ...(mode === 'video' ? styles.buttonActive : styles.buttonInactive)
@@ -329,7 +361,14 @@ export default function App() {
                 Video Mode
               </button>
               <button
-                onClick={() => setMode('image')}
+                onClick={() => {
+                  setMode('image');
+                  setDetectionCount(0);
+                  setLastMinuteCount(0);
+                  setCurrentMinuteCount(0);
+                  setImageCount(0);
+                  setUploadedImage(null);
+                }}
                 style={{
                   ...styles.button,
                   ...(mode === 'image' ? styles.buttonActive : styles.buttonInactive)
@@ -380,7 +419,7 @@ export default function App() {
 
               <div style={{ ...styles.buttonGroup, marginTop: '16px' }}>
                 <button
-                  onClick={fetchHeatmap}
+                  onClick={handleRefresh}
                   style={{ ...styles.button, background: '#3b82f6', color: 'white' }}
                 >
                   <RotateCcw size={18} />
@@ -417,11 +456,52 @@ export default function App() {
               </div>
               
               <div style={{ ...styles.statCard, background: '#eff6ff' }}>
-                <p style={styles.statLabel}>People Detected</p>
+                <p style={styles.statLabel}>People Detected (Now)</p>
                 <p style={{ ...styles.statValue, fontSize: '32px', color: '#2563eb' }}>
                   {detectionCount}
                 </p>
               </div>
+
+              {mode === 'video' && (
+                <div style={{ ...styles.statCard, background: '#e0e7ff', marginTop: '12px' }}>
+                  <p style={{ ...styles.statLabel, fontWeight: 'bold', color: '#3730a3' }}>Total People (Previous 1 Min)</p>
+                  <p style={{ ...styles.statValue, fontSize: '28px', color: '#4f46e5' }}>
+                    {lastMinuteCount}
+                  </p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', borderTop: '1px solid #c7d2fe', paddingTop: '8px' }}>
+                    <span style={{ fontSize: '13px', color: '#4f46e5' }}>Current Minute:</span>
+                    <span style={{ fontSize: '14px', fontWeight: 'bold', color: '#4338ca' }}>{currentMinuteCount}</span>
+                  </div>
+                </div>
+              )}
+
+              {mode === 'image' && imageCount > 0 && (
+                <div style={{ ...styles.statCard, background: '#f3e8ff' }}>
+                  <p style={styles.statLabel}>Images Processed</p>
+                  <p style={{ ...styles.statValue, fontSize: '24px', color: '#9333ea' }}>
+                    {imageCount}
+                  </p>
+                </div>
+              )}
+
+              {/* Dynamic Warning / Alert System */}
+              {detectionCount > 100 && (
+                <div style={{ 
+                  ...styles.statCard, 
+                  background: detectionCount > 150 ? '#fef2f2' : '#fefce8',
+                  border: `1px solid ${detectionCount > 150 ? '#f87171' : '#facc15'}`,
+                  marginTop: '12px'
+                }}>
+                  <p style={{ ...styles.statLabel, color: detectionCount > 150 ? '#dc2626' : '#ca8a04', fontWeight: 'bold' }}>Alert Status</p>
+                  <p style={{ 
+                    ...styles.statValue, 
+                    fontSize: '20px', 
+                    color: detectionCount > 150 ? '#dc2626' : '#ca8a04' 
+                  }}>
+                    {detectionCount > 150 ? 'Warning' : 'Be Ready for Action'}
+                  </p>
+                </div>
+              )}
             </div>
 
             {mode === 'video' ? (

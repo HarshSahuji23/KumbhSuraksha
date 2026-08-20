@@ -37,5 +37,8 @@ with col2:
     try:
         status = requests.get(f'{API}/api/status', timeout=3).json()
         st.json(status)
+        if status.get('last_minute_count') is not None:
+             st.metric("Total People (Previous 1 Min)", status.get("last_minute_count", 0))
+             st.metric("Current Min Tracking", status.get("current_minute_count", 0))
     except Exception:
         st.write('Cannot reach backend')
